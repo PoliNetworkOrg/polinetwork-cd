@@ -4,15 +4,6 @@
 # Redirects are never followed: this instance may reach the backend, PostgreSQL
 # and Redis, so a monitored origin must not be able to point it there.
 endpoints:
-  - name: Website (beta)
-    group: Public services
-    url: https://beta.polinetwork.org
-    client:
-      ignore-redirect: true
-    interval: 60s
-    conditions:
-      - "[STATUS] == 200"
-
   - name: Vaultwarden
     group: Internal tools
     url: https://vault.polinetwork.org/alive

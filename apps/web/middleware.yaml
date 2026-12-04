@@ -1,0 +1,10 @@
+# Cloudflare terminates TLS, so Traefik sees http://; the target is always https.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: host-redirect
+spec:
+  redirectRegex:
+    regex: ^https?://(beta|www)\.polinetwork\.org/(.*)
+    replacement: https://polinetwork.org/${2}
+    permanent: true
