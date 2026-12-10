@@ -17,5 +17,6 @@ resources:
   - postgres.yaml
   - redis.yaml
   - regulations-secrets.yaml
+  - vaultbeta.yaml
   - vaultwarden.yaml
   - web.yaml

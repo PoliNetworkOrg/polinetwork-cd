@@ -39,4 +39,7 @@ spec:
       name: polinetcc-image
     - apiVersion: fluxcd.controlplane.io/v1
       kind: ResourceSetInputProvider
+      name: vault-image
+    - apiVersion: fluxcd.controlplane.io/v1
+      kind: ResourceSetInputProvider
       name: web-image

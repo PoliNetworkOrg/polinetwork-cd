@@ -1,0 +1,80 @@
+# PoliNetwork's own Vaultwarden web client (PoliNetworkOrg/vault), on its own
+# hostname next to the stock web vault so the two can be compared on the same
+# accounts and data. The image is nginx serving the static client and
+# proxying the client API (/api, /identity, /icons, /notifications) to
+# Vaultwarden; it holds no state and never sees decrypted data. The admin
+# panel is not proxied.
+apiVersion: v1
+kind: Service
+metadata:
+  name: vaultbeta-service
+spec:
+  selector:
+    app: vaultbeta
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultbeta
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: vaultbeta
+  template:
+    metadata:
+      labels:
+        app: vaultbeta
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vaultbeta
+          image: ghcr.io/polinetworkorg/vault:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: VAULTWARDEN_UPSTREAM
+              value: "http://vaultwarden-service.vaultwarden.svc.cluster.local:8080"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+            limits:
+              memory: "128Mi"
