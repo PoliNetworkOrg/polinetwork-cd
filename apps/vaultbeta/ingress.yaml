@@ -33,7 +33,8 @@ spec:
       X-Forwarded-Proto: https
 ---
 # Neither the image nor Vaultwarden sends HSTS; a password manager must never
-# be reachable over plain http.
+# be reachable over plain http. Traefik adds the header only on TLS requests,
+# and the tunnel reaches it over http, so it has to be forced.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -42,3 +43,4 @@ spec:
   headers:
     stsSeconds: 31536000
     stsIncludeSubdomains: true
+    forceSTSHeader: true
