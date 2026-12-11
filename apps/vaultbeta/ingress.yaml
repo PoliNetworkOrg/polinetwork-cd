@@ -1,0 +1,44 @@
+# Cloudflare Tunnel sends every HTTP hostname to Traefik, which routes by host.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vaultbeta
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: vaultbeta-forwarded-https@kubernetescrd,vaultbeta-hsts@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: vaultbeta.polinetwork.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vaultbeta-service
+                port:
+                  number: 8080
+---
+# Traefik does not trust cloudflared's X-Forwarded-Proto and reports `http`
+# (the tunnel ends on the `web` entrypoint). The image names its script
+# sources with this scheme, and visitors only ever arrive over https.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: forwarded-https
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: https
+---
+# Neither the image nor Vaultwarden sends HSTS; a password manager must never
+# be reachable over plain http.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: hsts
+spec:
+  headers:
+    stsSeconds: 31536000
+    stsIncludeSubdomains: true
