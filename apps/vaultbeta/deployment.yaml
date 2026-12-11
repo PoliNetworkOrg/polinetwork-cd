@@ -48,6 +48,15 @@ spec:
           env:
             - name: VAULTWARDEN_UPSTREAM
               value: "http://vaultwarden-service.vaultwarden.svc.cluster.local:8080"
+            # Single sign-on may only start at Vaultwarden's own DOMAIN, whatever
+            # the server's /api/config says (served by nginx, not the upstream).
+            - name: VAULT_SSO_ORIGIN
+              value: "https://vault.polinetwork.org"
+            # X-Forwarded-For is trusted only from in-cluster peers (Traefik).
+            # Vaultwarden itself reads CF-Connecting-IP (IP_HEADER), which
+            # passes through unchanged.
+            - name: TRUSTED_PROXY_CIDRS
+              value: "10.52.0.0/16"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
