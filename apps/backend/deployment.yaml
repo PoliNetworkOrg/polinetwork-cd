@@ -18,7 +18,7 @@ spec:
   replicas: 1
   # The first start of a release can build indexes online before the port opens
   # (see the startup probe), so don't report the rollout as stuck after 10 min.
-  progressDeadlineSeconds: 3600
+  progressDeadlineSeconds: 4200 # startup budget (1 h) plus the image pull
   strategy:
     type: RollingUpdate
     rollingUpdate:
