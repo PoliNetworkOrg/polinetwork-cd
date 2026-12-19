@@ -179,6 +179,14 @@ spec:
               value: "IT58L0623001653000044398658"
             - name: SOCI_BENEFICIARI
               value: "PoliNetwork APS"
+            # Unexpected errors to Sentry (no request inputs). Read at container
+            # start: restart the backend once after the secret first syncs.
+            - name: SENTRY_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: backend-sentry
+                  key: dsn
+                  optional: true
           startupProbe:
             tcpSocket:
               port: 3000
