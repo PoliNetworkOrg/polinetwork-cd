@@ -16,6 +16,9 @@ metadata:
   name: backend
 spec:
   replicas: 1
+  # The first start of a release can build indexes online before the port opens
+  # (see the startup probe), so don't report the rollout as stuck after 10 min.
+  progressDeadlineSeconds: 4200 # startup budget (1 h) plus the image pull
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -179,11 +182,17 @@ spec:
               value: "IT58L0623001653000044398658"
             - name: SOCI_BENEFICIARI
               value: "PoliNetwork APS"
+          # Port 3000 opens only after the database migrations, and a release
+          # may build indexes online first (CREATE INDEX CONCURRENTLY on large
+          # tables such as tg_messages). A kill mid-build drops the build and
+          # the next start begins again, so allow up to an hour. The old pod
+          # keeps serving meanwhile (maxUnavailable: 0). Liveness and readiness
+          # start only after this probe passes.
           startupProbe:
             tcpSocket:
               port: 3000
-            periodSeconds: 2
-            failureThreshold: 30
+            periodSeconds: 10
+            failureThreshold: 360
           readinessProbe:
             tcpSocket:
               port: 3000
