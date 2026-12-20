@@ -30,7 +30,9 @@ spec:
           - name: redis
         interval: 30m
         retryInterval: 1m
-        timeout: 5m
+        # The first start of a release may build indexes for up to an hour
+        # (startupProbe in apps/backend/deployment.yaml); wait for it.
+        timeout: 70m
         prune: true
         wait: true
         sourceRef:
