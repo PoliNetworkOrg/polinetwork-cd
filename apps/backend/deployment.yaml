@@ -182,6 +182,10 @@ spec:
               value: "IT58L0623001653000044398658"
             - name: SOCI_BENEFICIARI
               value: "PoliNetwork APS"
+            # Emails the season's greetings to soci@polinetwork.org, once a year
+            # between 24 December and 6 January.
+            - name: SOCI_GREETINGS
+              value: "on"
             # Unexpected errors to Sentry (no request inputs). Read at container
             # start: restart the backend once after the secret first syncs.
             - name: SENTRY_DSN
