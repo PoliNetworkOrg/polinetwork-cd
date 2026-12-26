@@ -209,6 +209,8 @@ polinetcc_policy = network_policy("apps/polinetcc/network-policy.yaml", "allow-c
 raise "The polinet.cc policy must cover its Pods" unless polinetcc_policy.dig("spec", "podSelector", "matchLabels") == { "app" => "polinetcc" } && polinetcc_policy.dig("spec", "policyTypes") == ["Ingress"]
 polinetcc_rules = polinetcc_policy.dig("spec", "ingress")
 raise "polinet.cc may only be reached on port 6111" unless polinetcc_rules.all? { |rule| rule["ports"] == [{ "port" => 6111, "protocol" => "TCP" }] }
+# Kubernetes reads a missing or empty `from` as every source.
+raise "Every polinet.cc ingress rule must name its sources" unless polinetcc_rules.all? { |rule| rule["from"].is_a?(Array) && rule["from"].any? }
 polinetcc_peers = polinetcc_rules.flat_map { |rule| rule["from"] }
 raise "Only Traefik and the backend may reach polinet.cc" unless polinetcc_peers.size == 2 && polinetcc_peers.include?(TRAEFIK) && polinetcc_peers.any? { |peer| from_pod?(peer, "backend", "backend") }
 
