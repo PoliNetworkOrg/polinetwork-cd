@@ -178,6 +178,20 @@ spec:
                 secretKeyRef:
                   name: azure-kv
                   key: live-mailer-token
+            # Short links of the groups (polinet.cc/g/<code>). The API is called
+            # in-cluster, so Cloudflare's rules on polinet.cc never apply to it
+            # (apps/polinetcc/network-policy.yaml admits the backend).
+            - name: POLINETCC_API_URL
+              value: "http://polinetcc-service.polinetcc.svc.cluster.local:6111/api"
+            - name: POLINETCC_API_TOKEN # service token of the namespace below
+              valueFrom:
+                secretKeyRef:
+                  name: azure-kv
+                  key: polinetcc-token
+            - name: POLINETCC_PUBLIC_URL # only builds the URLs handed out
+              value: "https://polinet.cc"
+            - name: POLINETCC_GROUPS_NAMESPACE
+              value: "g"
             - name: SOCI_IBAN
               value: "IT58L0623001653000044398658"
             - name: SOCI_BENEFICIARI

@@ -1,0 +1,29 @@
+# Only Traefik (visitors, the dashboard and the public API, through the tunnel)
+# and the backend, which keeps the groups' short links in sync, may reach the
+# shortener.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-callers
+spec:
+  podSelector:
+    matchLabels:
+      app: polinetcc
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: backend
+          podSelector:
+            matchLabels:
+              app: backend
+      ports:
+        - port: 6111
+          protocol: TCP
