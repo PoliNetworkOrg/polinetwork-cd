@@ -102,6 +102,11 @@ spec:
                 secretKeyRef:
                   name: azure-kv
                   key: oauth-private-jwk
+            # Ranks the groups in search by the clicks on their polinet.cc links, and
+            # collects those clicks (PoliNetworkOrg/backend#212, #214). Turn it on
+            # only after the website's privacy policy describes the counts.
+            - name: GROUPS_CLICK_SIGNALS
+              value: "off"
             # Regulations editor: every variable is optional and the feature
             # stays off without them. Empty values (TODO) are pending from
             # Lorenzo; the backend reads env with emptyStringAsUndefined. The
