@@ -107,6 +107,11 @@ spec:
             # only after the website's privacy policy describes the counts.
             - name: GROUPS_CLICK_SIGNALS
               value: "off"
+            # Every night, deletes the stored profiles of Telegram users the bot has
+            # not seen for 365 days (PoliNetworkOrg/backend#297), as the website's
+            # privacy policy says. Needs backend v15.5.0 or later.
+            - name: TG_USERS_CLEANUP
+              value: "on"
             # Regulations editor: every variable is optional and the feature
             # stays off without them. Empty values (TODO) are pending from
             # Lorenzo; the backend reads env with emptyStringAsUndefined. The
