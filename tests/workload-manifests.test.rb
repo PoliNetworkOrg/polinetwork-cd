@@ -203,6 +203,31 @@ end
   raise "#{path} must not match the public route" if path.start_with?("/public/") && public_path.match?(path)
 end
 
+# polinet.cc: the backend writes the groups' short links in-cluster, and visitors
+# reach /g/ only through its own rate-limited route.
+polinetcc_policy = network_policy("apps/polinetcc/network-policy.yaml", "allow-callers")
+raise "The polinet.cc policy must cover its Pods" unless polinetcc_policy.dig("spec", "podSelector", "matchLabels") == { "app" => "polinetcc" } && polinetcc_policy.dig("spec", "policyTypes") == ["Ingress"]
+polinetcc_rules = polinetcc_policy.dig("spec", "ingress")
+raise "polinet.cc may only be reached on port 6111" unless polinetcc_rules.all? { |rule| rule["ports"] == [{ "port" => 6111, "protocol" => "TCP" }] }
+polinetcc_peers = polinetcc_rules.flat_map { |rule| rule["from"] }
+raise "Only Traefik and the backend may reach polinet.cc" unless polinetcc_peers.size == 2 && polinetcc_peers.include?(TRAEFIK) && polinetcc_peers.any? { |peer| from_pod?(peer, "backend", "backend") }
+
+polinetcc_env = container(deployment("apps/backend/deployment.yaml", "backend"), "backend")["env"].to_h { |item| [item["name"], item] }
+raise "The backend must reach polinet.cc in-cluster, not through Cloudflare" unless polinetcc_env.dig("POLINETCC_API_URL", "value") == "http://polinetcc-service.polinetcc.svc.cluster.local:6111/api"
+polinetcc_token = polinetcc_env.dig("POLINETCC_API_TOKEN", "valueFrom", "secretKeyRef") || raise("The backend must read its polinet.cc token from a secret")
+# With optional: true the Pod could start before the token syncs and leave the short links off, silently.
+raise "The backend must wait for its polinet.cc token" if polinetcc_token["optional"]
+raise "The backend's polinet.cc token must be synced from Key Vault" unless documents("apps/backend/external-secret.yaml").first.dig("spec", "data").any? { |item| item["secretKey"] == polinetcc_token["key"] }
+
+polinetcc_docs = documents("apps/polinetcc/ingress.yaml")
+groups_routes = polinetcc_docs.select { |doc| doc["kind"] == "IngressRoute" }.flat_map { |doc| doc.dig("spec", "routes") }
+groups_prefix = "/#{polinetcc_env.dig("POLINETCC_GROUPS_NAMESPACE", "value")}/"
+groups_route = groups_routes.find { |route| route["match"] == "Host(`polinet.cc`) && PathPrefix(`#{groups_prefix}`)" } || raise("polinet.cc#{groups_prefix} needs its own route")
+raise "The groups route must win over the polinet.cc Ingress" unless groups_route["priority"].to_i >= 1000
+raise "The groups route must target polinetcc-service:6111" unless groups_route["services"] == [{ "name" => "polinetcc-service", "port" => 6111 }]
+groups_middlewares = groups_route.fetch("middlewares", []).map { |item| polinetcc_docs.find { |doc| doc["kind"] == "Middleware" && doc.dig("metadata", "name") == item["name"] } || raise("missing Middleware #{item["name"]}") }
+raise "The groups route needs a per-visitor rate limit" unless groups_middlewares.any? { |doc| doc.dig("spec", "rateLimit", "average").to_i.positive? && doc.dig("spec", "rateLimit", "sourceCriterion", "requestHeaderName") == "Cf-Connecting-Ip" }
+
 # Merging must be harmless before Lorenzo creates the regulations secrets and
 # the worker image is pullable: nothing that needs them may run, fail or alert.
 def flux_kustomizations(path)

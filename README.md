@@ -33,6 +33,13 @@ bot-prod/ bot-rooms/ mariadb/   legacy AKS folders, disabled
   IngressRoute with a path whitelist, body limit and rate limits
   (`apps/backend/public-route.yaml`; `tests/` enforces it). New public routes
   are added in the backend, never as new Ingresses here.
+- **Group join links:** the backend keeps `polinet.cc/g/<code>` in sync with the
+  groups' invite links. It calls the shortener in-cluster
+  (`polinetcc-service.polinetcc.svc.cluster.local:6111`), so Cloudflare's rules
+  on `polinet.cc` never apply to it; `apps/polinetcc/network-policy.yaml` admits
+  only Traefik and the backend. Visitors go through the
+  [Cloudflare rules below](#cloudflare-rules-for-polinetccg), then a per-address
+  rate limit in Traefik (`apps/polinetcc/ingress.yaml`).
 - **Regulations editor:** `regulations-collab` (backend image, `backend`
   namespace) publishes only its websocket on `collab.polinetwork.org`.
   `latex-worker` runs untrusted LaTeX with no egress, a read-only root and a
@@ -49,6 +56,36 @@ bot-prod/ bot-rooms/ mariadb/   legacy AKS folders, disabled
   data disks, with `Retain` and Flux pruning disabled.
 - **Backups:** `age`-encrypted uploads to Azure Blob: control plane daily,
   application data every 6 hours.
+
+## Cloudflare rules for `polinet.cc/g/*`
+
+These live in the Cloudflare dashboard, in the `polinet.cc` zone, and nothing
+applies them from Git: change them here and there together. They match `/g/` only.
+Root short links, `/api`, `/admin` and `/auth` must stay out of them.
+
+| Rule | Expression | Action |
+| --- | --- | --- |
+| Custom rule | `http.host eq "polinet.cc" and starts_with(http.request.uri.path, "/g/")` | Managed Challenge |
+| Rate limiting rule, per IP | `starts_with(http.request.uri.path, "/g/")` | Block for 10 s after 10 requests in 10 s |
+| Cache rule | `http.host eq "polinet.cc" and starts_with(http.request.uri.path, "/g/")` | Bypass cache |
+
+- **Zone settings:** Challenge Passage at 4 hours, so that a person isn't checked
+  again for every group. Normalize incoming URLs on, of type Cloudflare: Traefik
+  serves `//g/<code>` as `/g/<code>`, so the rules must see it that way too.
+- **Rate limit:** the values are what the Free plan allows (one rule, on the path
+  only, 10-second windows). Traefik holds the longer limit: 30 requests a minute
+  per address, with a burst of 60. On a paid plan, prefer 20 a minute with a
+  10-minute block. Many people can share one address (the university's Wi-Fi), so
+  look at real traffic before lowering any of them.
+- **Before turning the challenge on**, the privacy policy must name its
+  `cf_clearance` cookie.
+- **Security only:** never use Cloudflare's analytics or security events, or
+  Traefik's logs, to measure which groups people open. polinet.cc counts clicks
+  anonymously.
+
+To check them, `curl -i https://polinet.cc/g/00000` must answer 403 with
+`cf-mitigated: challenge`, and so must `curl -i --path-as-is https://polinet.cc//g/00000`.
+Without the challenge both answer 404.
 
 ## Common tasks
 
