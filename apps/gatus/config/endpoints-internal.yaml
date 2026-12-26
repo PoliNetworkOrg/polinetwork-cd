@@ -52,6 +52,19 @@ endpoints:
     conditions:
       - "[STATUS] == 200"
 
+  # Cloudflare must challenge everyone on polinet.cc/g/, where the groups'
+  # invites are (README, "Cloudflare rules"). Gatus can't pass the challenge, so
+  # 403 is the healthy answer: 404 or a redirect means that the rule is off. The
+  # code is not a group's, so no invite is requested and no click is counted.
+  - name: polinet.cc group links challenge
+    group: Internal tools
+    url: https://polinet.cc/g/00000
+    client:
+      ignore-redirect: true
+    interval: 300s
+    conditions:
+      - "[STATUS] == 403"
+
   # In-cluster only: the backend has no public route except /public
   # (apps/backend/network-policy.yaml admits Gatus).
   - name: Backend
