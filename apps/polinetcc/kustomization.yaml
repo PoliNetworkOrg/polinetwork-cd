@@ -8,3 +8,4 @@ resources:
   - external-secret.yaml
   - deployment.yaml
   - ingress.yaml
+  - network-policy.yaml
