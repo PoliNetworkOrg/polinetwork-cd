@@ -41,6 +41,10 @@ jobs:
 
       - name: Install pinned Ansible collections
         working-directory: ansible
+        env:
+          # Nothing listens here: fail if a collection isn't pinned in requirements.yml,
+          # instead of silently getting it from Galaxy.
+          ANSIBLE_GALAXY_SERVER: http://127.0.0.1:9
         run: ansible-galaxy collection install --requirements-file requirements.yml
 
       # # TODO: fix the damn linter, it kills the workflow

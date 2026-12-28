@@ -30,10 +30,16 @@ spec:
       name: bot-ts-image
     - apiVersion: fluxcd.controlplane.io/v1
       kind: ResourceSetInputProvider
+      name: latex-worker-image
+    - apiVersion: fluxcd.controlplane.io/v1
+      kind: ResourceSetInputProvider
       name: live-audience-image
     - apiVersion: fluxcd.controlplane.io/v1
       kind: ResourceSetInputProvider
       name: polinetcc-image
+    - apiVersion: fluxcd.controlplane.io/v1
+      kind: ResourceSetInputProvider
+      name: vault-image
     - apiVersion: fluxcd.controlplane.io/v1
       kind: ResourceSetInputProvider
       name: web-image

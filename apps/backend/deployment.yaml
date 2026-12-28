@@ -16,6 +16,9 @@ metadata:
   name: backend
 spec:
   replicas: 1
+  # The first start of a release can build indexes online before the port opens
+  # (see the startup probe), so don't report the rollout as stuck after 10 min.
+  progressDeadlineSeconds: 4200 # startup budget (1 h) plus the image pull
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -99,11 +102,105 @@ spec:
                 secretKeyRef:
                   name: azure-kv
                   key: oauth-private-jwk
+            # Regulations editor: every variable is optional and the feature
+            # stays off without them. Empty values (TODO) are pending from
+            # Lorenzo; the backend reads env with emptyStringAsUndefined. The
+            # secrets come from apps/regulations-secrets; env from a Secret is
+            # read at container start, so restart the backend once after they
+            # first sync.
+            - name: REGULATIONS_INTERNAL_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: regulations-core
+                  key: internal-secret
+                  optional: true
+            - name: REGULATIONS_COLLAB_PUBLIC_URL # handed to browsers in collab tickets
+              value: "wss://collab.polinetwork.org"
+            - name: REGULATIONS_COLLAB_INTERNAL_URL
+              value: "http://regulations-collab.backend.svc.cluster.local:4101"
+            - name: REGULATIONS_WORKER_URL
+              value: "http://latex-worker.latex-worker.svc.cluster.local:4200"
+            - name: REGULATIONS_WORKER_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: regulations-core
+                  key: worker-secret
+                  optional: true
+            - name: REGULATIONS_GITHUB_MODE
+              value: "app"
+            # GitHub App webhook: POST https://api.polinetwork.org/public/webhooks/github
+            # (public-route.yaml), verified with this secret. Polling is only a slow
+            # reconciliation for missed deliveries.
+            - name: REGULATIONS_GITHUB_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: regulations-github
+                  key: webhook-secret
+                  optional: true
+            - name: REGULATIONS_GITHUB_APP_ID
+              value: "5769580" # pn-regolamenti, installed on PoliNetworkOrg/documents
+            - name: REGULATIONS_GITHUB_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: regulations-github
+                  key: private-key
+                  optional: true
+            - name: REGULATIONS_GITHUB_REPO
+              value: "PoliNetworkOrg/documents"
+            - name: REGULATIONS_GITHUB_BASE
+              value: "main"
+            - name: REGULATIONS_LLM_PROVIDER
+              value: "anthropic"
+            - name: REGULATIONS_LLM_MODEL
+              value: "claude-opus-5-5" # effort left at the model default (medium)
+            - name: REGULATIONS_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: regulations-llm
+                  key: api-key
+                  optional: true
+            - name: REGULATIONS_TELEGRAM_CHAT_ID
+              value: "-1001897010014" # Soci group (t.me/c/1897010014)
+            - name: REGULATIONS_TELEGRAM_TOPIC_ID
+              value: "" # General topic (id 1): Telegram wants no message_thread_id there
+            - name: REGULATIONS_EMAIL_SENDER
+              value: "noreply@polinetwork.org" # TODO: confirm the final sender
+            - name: REGULATIONS_EMAIL_TO
+              value: "soci@polinetwork.org"
+            - name: REGULATIONS_EMAIL_REPLY_TO
+              value: "direttivo@polinetwork.org"
+            - name: REGULATIONS_EMAIL_CC # the Soci's notice of an emanation only
+              value: "direttivo@polinetwork.org,probiviri@polinetwork.org"
+            - name: REGULATIONS_DIRETTIVO_EMAIL
+              value: "direttivo@polinetwork.org"
+            - name: LIVE_MAILER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: azure-kv
+                  key: live-mailer-token
+            - name: SOCI_IBAN
+              value: "IT58L0623001653000044398658"
+            - name: SOCI_BENEFICIARI
+              value: "PoliNetwork APS"
+            # Unexpected errors to Sentry (no request inputs). Read at container
+            # start: restart the backend once after the secret first syncs.
+            - name: SENTRY_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: backend-sentry
+                  key: dsn
+                  optional: true
+          # Port 3000 opens only after the database migrations, and a release
+          # may build indexes online first (CREATE INDEX CONCURRENTLY on large
+          # tables such as tg_messages). A kill mid-build drops the build and
+          # the next start begins again, so allow up to an hour. The old pod
+          # keeps serving meanwhile (maxUnavailable: 0). Liveness and readiness
+          # start only after this probe passes.
           startupProbe:
             tcpSocket:
               port: 3000
-            periodSeconds: 2
-            failureThreshold: 30
+            periodSeconds: 10
+            failureThreshold: 360
           readinessProbe:
             tcpSocket:
               port: 3000

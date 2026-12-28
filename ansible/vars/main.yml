@@ -9,6 +9,9 @@ k3s_cluster_cidr: 10.52.0.0/16
 k3s_service_cidr: 10.53.0.0/16
 k3s_cluster_dns: 10.53.0.10
 
+# Its bundled Traefik is overridden by digest in
+# infrastructure/traefik/traefik-service.yaml; on upgrade, drop that override
+# if the new K3s bundles a Traefik at least as recent.
 k3s_version: v1.36.3+k3s1
 k3s_release_url: https://github.com/k3s-io/k3s/releases/download/v1.36.3%2Bk3s1/k3s-arm64
 k3s_sha256: c9a209103f480f163b7c6a56f00862b4481927b284dc29a3716bb70d886691a8
@@ -28,6 +31,9 @@ backup_storage_account: polinetworkbackups
 backup_storage_container: backups
 backup_identity_client_id: 50a10002-28f0-4a85-9e46-62fdfed166bd
 backup_local_retention_days: 7
+
+# Privacy policy: technical logs (journald, container logs) at most 30 days.
+log_retention_days: 30
 # age recipient for application backups; the identity is backup-age-identity
 # in kv-pn-infra and never lives on the VM.
 backup_age_recipient: age18pgr4ts66yhcdjwprdwd36tyr5nu3u0z2glfurd4lldegzyt5cjsxgtwks

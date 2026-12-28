@@ -1,8 +1,11 @@
 # Only the in-cluster callers may reach the backend (RFC v3 §12): the admin
 # dashboard and the website (tRPC, esign agent proxy), the Telegram bot (tRPC
 # and its socket), the IdP (access-changed events on /internal/events) and
-# Kuvasz (uptime monitoring).
-# Nothing reaches it from outside the cluster since the Ingress was removed.
+# Gatus (uptime monitoring).
+# From outside the cluster, Traefik reaches it only through the backend-public
+# IngressRoute (public-route.yaml), which matches the declared /public prefix
+# and nothing else; a NetworkPolicy cannot filter paths, so that route is the
+# guard.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -41,10 +44,22 @@ spec:
               app: auth
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: kuvasz
+              kubernetes.io/metadata.name: gatus
           podSelector:
             matchLabels:
-              app: kuvasz
+              app: gatus
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: live-audience
+          podSelector:
+            matchLabels:
+              app: live-audience
       ports:
         - port: 3000
           protocol: TCP

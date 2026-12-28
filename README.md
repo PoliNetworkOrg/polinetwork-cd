@@ -33,6 +33,18 @@ bot-prod/ bot-rooms/ mariadb/   legacy AKS folders, disabled
   ([`infrastructure/sso`](infrastructure/sso)), which Traefik calls through a
   `forwardAuth` Middleware. People sign in once at `auth.polinetwork.org`, and each
   app's Middleware requires one permission (`?allowed_groups=<permission>`).
+- **Backend exposure:** the backend is in-cluster only except its declared
+  `/public` prefix, routed on `api.polinetwork.org/public/...` by one
+  IngressRoute with a path whitelist, body limit and rate limits
+  (`apps/backend/public-route.yaml`; `tests/` enforces it). New public routes
+  are added in the backend, never as new Ingresses here.
+- **Regulations editor:** `regulations-collab` (backend image, `backend`
+  namespace) publishes only its websocket on `collab.polinetwork.org`.
+  `latex-worker` runs untrusted LaTeX with no egress, a read-only root and a
+  namespace quota. Both wait for the `regulations-secrets` Kustomization,
+  which is Ready only once the Key Vault entries `regulations-internal-secret`
+  and `regulations-worker-secret` exist; the worker also waits for its image.
+  Until then nothing of theirs runs; afterwards they start by themselves.
 - **Secrets:** `ExternalSecret`s sync from Azure Key Vault (`kv-pn-apps`,
   `kv-pn-infra`). No secrets live in Git.
 - **Images:** PoliNetwork apps run `ghcr.io/polinetworkorg/<app>:latest`. The
@@ -74,6 +86,11 @@ bot-prod/ bot-rooms/ mariadb/   legacy AKS folders, disabled
   `infrastructure-sso` to the app's `dependsOn`, and admit only Traefik with a
   NetworkPolicy. Public paths go in a separate Ingress without the Middleware.
 - **Status:** Flux UI at `flux.polinetwork.org`.
+- **Uptime:** Gatus (`apps/gatus/`) checks every service. IT (it-member) sees
+  all of it at `uptime.polinetwork.org`; `status.polinetwork.org` is the public
+  page, a separate instance that loads only `config/endpoints-public.yaml`.
+  Add or change checks in `apps/gatus/config/`; Prometheus alerts on them in
+  Telegram (`EndpointDown`).
 
 CI (`.github/workflows/ansible.yml`) syntax-checks the playbooks, builds the
 Kustomizations and runs `tests/`.

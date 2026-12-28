@@ -1,0 +1,39 @@
+# Generates the vaultbeta Kustomization with the current digest of
+# ghcr.io/polinetworkorg/vault:latest (provider vault-image).
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSet
+metadata:
+  name: vaultbeta
+  namespace: flux-system
+spec:
+  inputStrategy:
+    name: Permute
+  inputsFrom:
+    - kind: ResourceSetInputProvider
+      name: vault-image
+  resources:
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: vaultbeta
+        namespace: flux-system
+        annotations:
+          # Never garbage-collect the app if the provider exports no inputs.
+          fluxcd.controlplane.io/prune: disabled
+      spec:
+        dependsOn:
+          - name: infrastructure-traefik
+          - name: vaultwarden
+        interval: 30m
+        retryInterval: 1m
+        timeout: 5m
+        prune: true
+        wait: true
+        sourceRef:
+          kind: GitRepository
+          name: flux-system
+        path: ./apps/vaultbeta
+        images:
+          - name: ghcr.io/polinetworkorg/vault
+            newTag: << inputs.vault_image.tag | quote >>
+            digest: << inputs.vault_image.digest | quote >>

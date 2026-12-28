@@ -7,4 +7,5 @@ resources:
   - namespace.yaml
   - external-secret.yaml
   - deployment.yaml
+  - middleware.yaml
   - ingress.yaml
