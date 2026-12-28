@@ -11,9 +11,9 @@ upgrade one:
 - Pin the commit of the release tag, with the version in a comment. For annotated tags, take the `^{}` line of
   `git ls-remote --tags <repo> '<version>*'`.
 - Read `dependencies` in the collection's `galaxy.yml` at that commit and list every one in `requirements.yml` too, along with their own
-  dependencies. `ansible-galaxy` silently fetches a missing one from Galaxy.
-- Check that nothing comes from Galaxy. From `ansible/`, this must succeed (the empty path keeps collections you already have from hiding a
-  missing one):
+  dependencies. `ansible-galaxy` silently fetches a missing one from Galaxy, so CI blocks Galaxy and fails.
+- Check that nothing comes from Galaxy before you push. From `ansible/`, this must succeed (the empty path keeps collections you already
+  have from hiding a missing one):
   `ANSIBLE_COLLECTIONS_PATH="$(mktemp -d)" ANSIBLE_GALAXY_SERVER=http://127.0.0.1:9 ansible-galaxy collection install -r requirements.yml`
 
 ## Pull requests
