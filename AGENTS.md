@@ -3,6 +3,19 @@
 See [README.md](README.md) for the layout, how deployments work and common tasks, and [ansible/README.md](ansible/README.md) for the
 host bootstrap.
 
+## Ansible collections
+
+`ansible/requirements.yml` installs collections from GitHub, pinned by commit, so that CI doesn't depend on Ansible Galaxy. When you add or
+upgrade one:
+
+- Pin the commit of the release tag, with the version in a comment. For annotated tags, take the `^{}` line of
+  `git ls-remote --tags <repo> '<version>*'`.
+- Read `dependencies` in the collection's `galaxy.yml` at that commit and list every one in `requirements.yml` too, along with their own
+  dependencies. `ansible-galaxy` silently fetches a missing one from Galaxy, so CI blocks Galaxy and fails.
+- Check that nothing comes from Galaxy before you push. From `ansible/`, this must succeed (the empty path keeps collections you already
+  have from hiding a missing one):
+  `ANSIBLE_COLLECTIONS_PATH="$(mktemp -d)" ANSIBLE_GALAXY_SERVER=http://127.0.0.1:9 ansible-galaxy collection install -r requirements.yml`
+
 ## Pull requests
 
 - Never make a PR unless the developer explicitly asks you to do so.
