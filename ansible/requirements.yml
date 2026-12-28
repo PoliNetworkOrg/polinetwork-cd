@@ -1,6 +1,15 @@
 ---
+# Installed from GitHub, not Galaxy, so a Galaxy outage can't block CI or provisioning.
+# Pin the release tag's commit and keep the version in the comment. List dependencies
+# of these collections too: ansible-galaxy looks up any missing one on Galaxy.
 collections:
-  - name: ansible.posix
-    version: 2.2.2
-  - name: community.general
-    version: 13.3.0
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: b769653cf67fe38095746e3d97739860c4c1a6f2 # 13.3.0
+  # Dependency of community.general
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f # 1.1.5
