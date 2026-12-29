@@ -40,6 +40,12 @@ bot-prod/ bot-rooms/ mariadb/   legacy AKS folders, disabled
   only Traefik and the backend. Visitors go through the
   [Cloudflare rules below](#cloudflare-rules-for-polinetccg), then a per-address
   rate limit in Traefik (`apps/polinetcc/ingress.yaml`).
+- **Blog short links:** the backend also keeps `polinet.cc/b/<code>` in sync with
+  the blog's articles, in the same way and with a token of its own
+  (`backend-polinetcc-blog-token`). `b` is a public namespace of polinet.cc:
+  `/b/` has none of the Cloudflare rules or the Traefik rate limit of `/g/`, on
+  purpose. These links must open without a challenge, or the apps that build link
+  previews would show Cloudflare's page.
 - **Regulations editor:** `regulations-collab` (backend image, `backend`
   namespace) publishes only its websocket on `collab.polinetwork.org`.
   `latex-worker` runs untrusted LaTeX with no egress, a read-only root and a
@@ -61,7 +67,7 @@ bot-prod/ bot-rooms/ mariadb/   legacy AKS folders, disabled
 
 These live in the Cloudflare dashboard, in the `polinet.cc` zone, and nothing
 applies them from Git: change them here and there together. They match `/g/` only.
-Root short links, `/api`, `/admin` and `/auth` must stay out of them.
+Root short links, `/b/`, `/api`, `/admin` and `/auth` must stay out of them.
 
 | Rule | Expression | Action |
 | --- | --- | --- |
@@ -85,7 +91,8 @@ Root short links, `/api`, `/admin` and `/auth` must stay out of them.
 
 To check them, `curl -i https://polinet.cc/g/00000` must answer 403 with
 `cf-mitigated: challenge`, and so must `curl -i --path-as-is https://polinet.cc//g/00000`.
-Without the challenge both answer 404.
+Without the challenge both answer 404. `curl -i https://polinet.cc/b/00000` must
+answer 404, without `cf-mitigated`.
 
 ## Common tasks
 
