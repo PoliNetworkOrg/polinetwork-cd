@@ -230,6 +230,14 @@ raise "The groups route must target polinetcc-service:6111" unless groups_route[
 groups_middlewares = groups_route.fetch("middlewares", []).map { |item| polinetcc_docs.find { |doc| doc["kind"] == "Middleware" && doc.dig("metadata", "name") == item["name"] } || raise("missing Middleware #{item["name"]}") }
 raise "The groups route needs a per-visitor rate limit" unless groups_middlewares.any? { |doc| doc.dig("spec", "rateLimit", "average").to_i.positive? && doc.dig("spec", "rateLimit", "sourceCriterion", "requestHeaderName") == "Cf-Connecting-Ip" }
 
+# polinetwork.org/blog/anteprima/<token> opens a draft to whoever has the token,
+# and Traefik's access log keeps full paths.
+preview_routes = documents("apps/web/ingress.yaml").select { |doc| doc["kind"] == "IngressRoute" }.flat_map { |doc| doc.dig("spec", "routes") }
+preview_route = preview_routes.find { |route| route["match"] == "Host(`polinetwork.org`) && (PathPrefix(`/blog/anteprima/`) || PathPrefix(`/en/blog/anteprima/`))" } || raise("Blog previews need their own route")
+raise "Blog previews must stay out of the access log" unless preview_route.dig("observability", "accessLogs") == false
+raise "The blog preview route must win over the website's Ingress" unless preview_route["priority"].to_i >= 1000
+raise "The blog preview route must target web-service:3000" unless preview_route["services"] == [{ "name" => "web-service", "port" => 3000 }]
+
 # Merging must be harmless before Lorenzo creates the regulations secrets and
 # the worker image is pullable: nothing that needs them may run, fail or alert.
 def flux_kustomizations(path)

@@ -40,6 +40,10 @@ bot-prod/ bot-rooms/ mariadb/   legacy AKS folders, disabled
   only Traefik and the backend. Visitors go through the
   [Cloudflare rules below](#cloudflare-rules-for-polinetccg), then a per-address
   rate limit in Traefik (`apps/polinetcc/ingress.yaml`).
+- **Blog draft previews:** the token in `polinetwork.org/blog/anteprima/<token>`
+  is the key to the draft, and Traefik's access log keeps full paths. These paths
+  have a route of their own without the access log (`apps/web/ingress.yaml`);
+  `tests/` enforces it.
 - **Regulations editor:** `regulations-collab` (backend image, `backend`
   namespace) publishes only its websocket on `collab.polinetwork.org`.
   `latex-worker` runs untrusted LaTeX with no egress, a read-only root and a
