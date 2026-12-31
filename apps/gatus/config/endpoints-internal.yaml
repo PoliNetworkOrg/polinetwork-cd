@@ -65,6 +65,18 @@ endpoints:
     conditions:
       - "[STATUS] == 403"
 
+  # The blog's short links must open without a challenge, or the apps that build
+  # link previews would show Cloudflare's page (README, "Cloudflare rules"). The
+  # code is not an article's, so 404 is the healthy answer and no click is counted.
+  - name: polinet.cc blog links
+    group: Internal tools
+    url: https://polinet.cc/b/00000
+    client:
+      ignore-redirect: true
+    interval: 300s
+    conditions:
+      - "[STATUS] == 404"
+
   # In-cluster only: the backend has no public route except /public
   # (apps/backend/network-policy.yaml admits Gatus).
   - name: Backend

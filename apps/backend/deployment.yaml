@@ -178,7 +178,8 @@ spec:
                 secretKeyRef:
                   name: azure-kv
                   key: live-mailer-token
-            # Short links of the groups (polinet.cc/g/<code>). The API is called
+            # Short links of the groups (polinet.cc/g/<code>) and of the blog's
+            # articles (polinet.cc/b/<code>), each with its own token. The API is called
             # in-cluster, so Cloudflare's rules on polinet.cc never apply to it
             # (apps/polinetcc/network-policy.yaml admits the backend).
             - name: POLINETCC_API_URL
@@ -192,6 +193,13 @@ spec:
               value: "https://polinet.cc"
             - name: POLINETCC_GROUPS_NAMESPACE
               value: "g"
+            - name: POLINETCC_BLOG_TOKEN # service token of the namespace below
+              valueFrom:
+                secretKeyRef:
+                  name: azure-kv
+                  key: polinetcc-blog-token
+            - name: POLINETCC_BLOG_NAMESPACE
+              value: "b"
             - name: SOCI_IBAN
               value: "IT58L0623001653000044398658"
             - name: SOCI_BENEFICIARI

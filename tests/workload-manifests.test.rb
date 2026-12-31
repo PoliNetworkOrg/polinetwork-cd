@@ -221,6 +221,19 @@ polinetcc_token = polinetcc_env.dig("POLINETCC_API_TOKEN", "valueFrom", "secretK
 raise "The backend must wait for its polinet.cc token" if polinetcc_token["optional"]
 raise "The backend's polinet.cc token must be synced from Key Vault" unless documents("apps/backend/external-secret.yaml").first.dig("spec", "data").any? { |item| item["secretKey"] == polinetcc_token["key"] }
 
+# The blog's links have a token of their own, which waits for Key Vault as the groups' one does.
+blog_token = polinetcc_env.dig("POLINETCC_BLOG_TOKEN", "valueFrom", "secretKeyRef") || raise("The backend must read its blog token from a secret")
+raise "The backend must wait for its blog token" if blog_token["optional"]
+backend_secret = documents("apps/backend/external-secret.yaml").first
+raise "The backend's blog token must come from the synced secret" unless blog_token["name"] == backend_secret.dig("spec", "target", "name")
+key_vault_keys = backend_secret.dig("spec", "data").to_h { |item| [item["secretKey"], item.dig("remoteRef", "key")] }
+raise "The backend's blog token must be synced from Key Vault" unless key_vault_keys[blog_token["key"]]
+raise "The blog and the groups must not share a polinet.cc token" if key_vault_keys[blog_token["key"]] == key_vault_keys[polinetcc_token["key"]]
+blog_namespace = polinetcc_env.dig("POLINETCC_BLOG_NAMESPACE", "value")
+raise "The blog's namespace must be 1 to 8 lower-case letters or digits" unless blog_namespace.to_s.match?(/\A[a-z0-9]{1,8}\z/)
+raise "The blog's links must be outside the groups' namespace" if blog_namespace == polinetcc_env.dig("POLINETCC_GROUPS_NAMESPACE", "value")
+blog_prefix = "/#{blog_namespace}/"
+
 polinetcc_docs = documents("apps/polinetcc/ingress.yaml")
 groups_routes = polinetcc_docs.select { |doc| doc["kind"] == "IngressRoute" }.flat_map { |doc| doc.dig("spec", "routes") }
 groups_prefix = "/#{polinetcc_env.dig("POLINETCC_GROUPS_NAMESPACE", "value")}/"
@@ -229,6 +242,8 @@ raise "The groups route must win over the polinet.cc Ingress" unless groups_rout
 raise "The groups route must target polinetcc-service:6111" unless groups_route["services"] == [{ "name" => "polinetcc-service", "port" => 6111 }]
 groups_middlewares = groups_route.fetch("middlewares", []).map { |item| polinetcc_docs.find { |doc| doc["kind"] == "Middleware" && doc.dig("metadata", "name") == item["name"] } || raise("missing Middleware #{item["name"]}") }
 raise "The groups route needs a per-visitor rate limit" unless groups_middlewares.any? { |doc| doc.dig("spec", "rateLimit", "average").to_i.positive? && doc.dig("spec", "rateLimit", "sourceCriterion", "requestHeaderName") == "Cf-Connecting-Ip" }
+# Link previews come from few addresses, so a limit on /b/ would break them.
+raise "polinet.cc#{blog_prefix} must have no route of its own" if groups_routes.any? { |route| route["match"].include?(blog_prefix) }
 
 # polinetwork.org/blog/anteprima/<token> opens a draft to whoever has the token,
 # and Traefik's access log keeps full paths.
