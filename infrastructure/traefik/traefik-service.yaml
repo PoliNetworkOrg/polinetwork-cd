@@ -4,6 +4,10 @@ metadata:
   name: traefik
   namespace: kube-system
 spec:
+  # Traefik is ClusterIP, so traffic only arrives from pods (10.52.0.0/16),
+  # in practice cloudflared. Keep the X-Forwarded-* headers they send:
+  # Cloudflare's X-Forwarded-Proto (https) is what the SSO gateway builds
+  # post-login redirects from.
   valuesContent: |-
     # K3s v1.36.3+k3s1 bundles Traefik 3.7.8 (chart 40.1.4+up40.1.0), which
     # misses the security fixes of 3.7.9-3.7.18. Traefik is the only auth
@@ -29,3 +33,8 @@ spec:
     service:
       spec:
         type: ClusterIP
+    ports:
+      web:
+        forwardedHeaders:
+          trustedIPs:
+            - 10.52.0.0/16
