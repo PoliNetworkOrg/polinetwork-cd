@@ -46,6 +46,10 @@ bot-prod/ bot-rooms/ mariadb/   legacy AKS folders, disabled
   `/b/` has none of the Cloudflare rules or the Traefik rate limit of `/g/`, on
   purpose. These links must open without a challenge, or the apps that build link
   previews would show Cloudflare's page.
+- **Blog draft previews:** the token in `polinetwork.org/blog/anteprima/<token>`
+  is the key to the draft, and Traefik's access log keeps full paths. These paths
+  have a route of their own without the access log (`apps/web/ingress.yaml`);
+  `tests/` enforces it.
 - **Regulations editor:** `regulations-collab` (backend image, `backend`
   namespace) publishes only its websocket on `collab.polinetwork.org`.
   `latex-worker` runs untrusted LaTeX with no egress, a read-only root and a

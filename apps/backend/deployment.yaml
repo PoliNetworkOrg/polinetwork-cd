@@ -240,4 +240,6 @@ spec:
               cpu: "20m"
               memory: "256Mi"
             limits:
-              memory: "512Mi"
+              # Preparing a blog image can take most of this: up to 825 MiB measured
+              # with the rest of the server (PoliNetworkOrg/backend#329).
+              memory: "1Gi"
