@@ -224,11 +224,15 @@ raise "The backend's polinet.cc token must be synced from Key Vault" unless docu
 # The blog's links have a token of their own, which waits for Key Vault as the groups' one does.
 blog_token = polinetcc_env.dig("POLINETCC_BLOG_TOKEN", "valueFrom", "secretKeyRef") || raise("The backend must read its blog token from a secret")
 raise "The backend must wait for its blog token" if blog_token["optional"]
-key_vault_keys = documents("apps/backend/external-secret.yaml").first.dig("spec", "data").to_h { |item| [item["secretKey"], item.dig("remoteRef", "key")] }
+backend_secret = documents("apps/backend/external-secret.yaml").first
+raise "The backend's blog token must come from the synced secret" unless blog_token["name"] == backend_secret.dig("spec", "target", "name")
+key_vault_keys = backend_secret.dig("spec", "data").to_h { |item| [item["secretKey"], item.dig("remoteRef", "key")] }
 raise "The backend's blog token must be synced from Key Vault" unless key_vault_keys[blog_token["key"]]
 raise "The blog and the groups must not share a polinet.cc token" if key_vault_keys[blog_token["key"]] == key_vault_keys[polinetcc_token["key"]]
-blog_prefix = "/#{polinetcc_env.dig("POLINETCC_BLOG_NAMESPACE", "value")}/"
-raise "The blog's links must be outside the groups' namespace" if ["//", "/#{polinetcc_env.dig("POLINETCC_GROUPS_NAMESPACE", "value")}/"].include?(blog_prefix)
+blog_namespace = polinetcc_env.dig("POLINETCC_BLOG_NAMESPACE", "value")
+raise "The blog's namespace must be 1 to 8 lower-case letters or digits" unless blog_namespace.to_s.match?(/\A[a-z0-9]{1,8}\z/)
+raise "The blog's links must be outside the groups' namespace" if blog_namespace == polinetcc_env.dig("POLINETCC_GROUPS_NAMESPACE", "value")
+blog_prefix = "/#{blog_namespace}/"
 
 polinetcc_docs = documents("apps/polinetcc/ingress.yaml")
 groups_routes = polinetcc_docs.select { |doc| doc["kind"] == "IngressRoute" }.flat_map { |doc| doc.dig("spec", "routes") }
